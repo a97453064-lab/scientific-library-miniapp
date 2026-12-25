@@ -2,7 +2,7 @@
 
 ## Layers
 
-- GitHub Pages serves the public, self-contained static `index.html` (HTML, CSS, and JavaScript) plus the web app manifest.
+- GitHub Pages serves the public, self-contained static `index.html` (HTML, CSS, and JavaScript) plus the web app manifest and the official committee logo in `assets/committee-logo.webp`.
 - The original Telegram bot on Telebot Creator is the authoritative API, authorization layer, library data source, personal favourites/recent store, and file-delivery service.
 - Telegram archive channels retain the original files. The web app never downloads or copies archive file bytes.
 
