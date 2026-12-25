@@ -1,0 +1,14 @@
+.env
+.env.*
+*.pem
+*.key
+*.token
+*token*
+*webhook*secret*
+*webhook_url*
+bot_export*.json
+user_export*.json
+backup*.zip
+archive/
+data/private/
+.DS_Store
