@@ -1,0 +1,19 @@
+{
+  "name": "المكتبة العلمية الإلكترونية",
+  "short_name": "المكتبة العلمية",
+  "description": "مكتبة كلية العلوم الإدارية — جامعة إب",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f7fb",
+  "theme_color": "#123b70",
+  "icons": [
+    {
+      "src": "assets/logo.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
