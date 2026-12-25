@@ -16,12 +16,12 @@
 
 هذا المستودع يحتوي الواجهة الثابتة فقط وهو عام. النشر التلقائي معد عبر GitHub Actions في `.github/workflows/pages.yml` عند كل دفع إلى الفرع `main`، وكذلك يدويًا من تبويب Actions.
 
-**إعداد أول مرة مطلوب:** افتح Settings → Pages، ثم اختر GitHub Actions كمصدر للنشر. بعد ذلك شغّل workflow `Deploy GitHub Pages` من تبويب Actions أو ادفع commit جديدًا إلى `main`.
+يحاول workflow تفعيل GitHub Pages تلقائيًا واستخدام GitHub Actions كمصدر للنشر. كل دفع إلى `main` يبدأ النشر، ويمكن تشغيله يدويًا من تبويب Actions.
 
 رابط النشر المتوقع:
 `https://a97453064-lab.github.io/scientific-library-miniapp/`
 
-آخر تشغيل نشر فشل لأن Pages لم يكن مفعّلًا للمستودع بعد. لذلك لا تعتبر الموقع منشورًا أو مرتبطًا بتيليجرام حتى ينجح workflow وتفتح صفحة Pages.
+إذا لم يستطع workflow تفعيل Pages بسبب قيود صلاحيات المستودع أو المؤسسة، يحتاج مسؤول المستودع إلى تفعيل GitHub Pages واختيار GitHub Actions من Settings → Pages. لا تعتبر الموقع منشورًا حتى ينجح workflow وتفتح صفحة Pages.
 
 ## ربط البوت الأصلي
 
