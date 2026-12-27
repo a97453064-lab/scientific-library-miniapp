@@ -21,7 +21,8 @@ assert.equal(manifest.dir, "rtl");
 const requiredClientFeatures = [
   'value="system"', 'value="light"', 'value="dark"',
   'data-a="owner-save-settings"', 'data-a="owner-history-restore"',
-  'data-a="submit-support-report"', 'data-a="share-content"', 'data-a="owner-ad-edit"'
+  'data-a="submit-support-report"', 'data-a="share-content"', 'data-a="owner-ad-edit"',
+  "call('GET','content',{id})", "me/favorites',{}, {content_id:id"
 ];
 for (const feature of requiredClientFeatures) {
   assert.ok(html.includes(feature), "Missing client feature marker: " + feature);
@@ -31,6 +32,7 @@ const requiredApiRoutes = [
   'path === "popular"', 'path === "owner/analytics"',
   '"support-reports"', '"owner/app-settings/restore"',
   '"ad-events"', '"view-events"',
+  'path === "me/favorites" ||', 'path === "content"',
   '"MISSING_TELEGRAM_INITDATA"', '"INVALID_REQUEST_BODY"',
   '"UPSTREAM_HTTP_'
 ];
