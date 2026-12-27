@@ -2,7 +2,8 @@
 
 ## Layers
 
-- GitHub Pages serves the public, self-contained static `index.html` (HTML, CSS, and JavaScript) plus the web app manifest and the official committee logo in `assets/committee-logo.webp`.
+- Vercel serves the public, self-contained static frontend and the serverless API routes under `api/`. Production URL: `https://scientific-library-miniapp-a97453064-1247.vercel.app/`.
+- GitHub Pages remains enabled as a static-only deployment; it does not execute the API proxy.
 - The original Telegram bot on Telebot Creator is the authoritative API, authorization layer, library data source, personal favourites/recent store, and file-delivery service.
 - Telegram archive channels retain the original files. The web app never downloads or copies archive file bytes.
 
@@ -20,7 +21,7 @@ The frontend posts a JSON body as `text/plain;charset=UTF-8` to the API endpoint
 }
 ```
 
-The bot validates Telegram's Ed25519 signature and `auth_date`, derives the actor from the signed `user` field, then dispatches the request to the library API routes. The client never sends a trusted `user_id` or role claim. The endpoint locator is injected at launch and is not committed to this repository.
+The bot validates Telegram's Ed25519 signature and `auth_date`, derives the actor from the signed `user` field, then dispatches the request to the library API routes. The client never sends a trusted `user_id` or role claim. The frontend endpoint locator is injected at launch. The Vercel proxy reads the private `TBC_MINIAPP_WEBHOOK_URL` environment variable; the secret itself is not committed to this repository.
 
 Supported routes include `bootstrap`, `content`, `content/{id}`, `search`, `me/favorites`, `me/recent`, `me/favorites/{id}`, and `delivery-requests`. Settings and management are not exposed to the Mini App.
 
@@ -30,11 +31,11 @@ The live bot contains active curriculum placement records. The current bot expor
 
 Restoring archive indices, if required, is a separate data-recovery operation using the bot backup. It must be compared and approved before writing to the live bot.
 
-## CORS verification
+## CORS proxy
 
-The browser must be able to read the JSON response from the TBC webhook. TBC's public documentation inspected for this build describes webhook request bodies and request headers but does not document a configurable CORS response-header interface. The cross-origin browser request must therefore be verified in the actual Telegram WebView after Pages is enabled and deployed.
+`api/library.js` is the browser-facing API. It applies an explicit origin allowlist, handles OPTIONS preflight, limits request size, allows only the Mini App's library routes, and forwards the raw signed Telegram `initData` to the original TBC webhook server-to-server. It unwraps the TBC response envelope before returning JSON to the browser. The webhook URL is stored only in Vercel's sensitive production environment variable `TBC_MINIAPP_WEBHOOK_URL`.
 
-If the TBC endpoint does not return the required CORS headers, a browser-facing API proxy or TBC CORS support is required; GitHub Pages alone cannot act as that proxy. Cloudflare is not used in this build.
+The bot remains responsible for Ed25519 validation, `auth_date`, authorization, library data, favourites, recent items, and file delivery. The proxy does not accept client-supplied user IDs or roles.
 
 ## Public repository boundary
 
