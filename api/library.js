@@ -20,7 +20,7 @@ module.exports = async function handler(req, res) {
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
     res.setHeader("Access-Control-Max-Age", "86400");
   } else if (origin) {
-    return send(res, 403, { ok: false, message: "Origin not allowed" });
+    return send(res, 403, { ok: false, code: "ORIGIN_NOT_ALLOWED", message: "هذا النطاق غير مسموح له بالاتصال بخدمة المكتبة." });
   }
 
   if (req.method === "OPTIONS") {
@@ -29,27 +29,27 @@ module.exports = async function handler(req, res) {
   }
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST, OPTIONS");
-    return send(res, 405, { ok: false, message: "Method not allowed" });
+    return send(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED", message: "طريقة الطلب غير مدعومة." });
   }
 
   const webhook = process.env.TBC_MINIAPP_WEBHOOK_URL;
   if (!webhook || !webhook.startsWith("https://api.telebotcreator.com/")) {
-    return send(res, 503, { ok: false, message: "Library service is not configured" });
+    return send(res, 503, { ok: false, code: "WEBHOOK_NOT_CONFIGURED", message: "نقطة اتصال البوت غير مهيأة في بيئة الإنتاج." });
   }
 
   try {
     let payload = req.body;
     if (typeof payload === "string") {
       if (Buffer.byteLength(payload, "utf8") > 32000) {
-        return send(res, 413, { ok: false, message: "Request too large" });
+        return send(res, 413, { ok: false, code: "REQUEST_TOO_LARGE", message: "بيانات الطلب أكبر من الحد المسموح." });
       }
       payload = JSON.parse(payload);
     } else if (Buffer.byteLength(JSON.stringify(payload || {}), "utf8") > 32000) {
-      return send(res, 413, { ok: false, message: "Request too large" });
+      return send(res, 413, { ok: false, code: "REQUEST_TOO_LARGE", message: "بيانات الطلب أكبر من الحد المسموح." });
     }
 
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-      return send(res, 400, { ok: false, message: "Invalid request body" });
+      return send(res, 400, { ok: false, code: "INVALID_REQUEST_BODY", message: "صيغة جسم الطلب غير صالحة أو فارغة." });
     }
 
     const initData = String(payload.init_data || "");
@@ -59,7 +59,7 @@ module.exports = async function handler(req, res) {
     const body = payload.body && typeof payload.body === "object" && !Array.isArray(payload.body) ? payload.body : {};
 
     if (!initData || initData.length > 12000 || path.length > 220 || path.includes("..") || path.includes("\\")) {
-      return send(res, 400, { ok: false, message: "Invalid request" });
+      return send(res, 400, { ok: false, code: "INVALID_TELEGRAM_REQUEST", message: "بيانات جلسة Telegram أو مسار الطلب غير صالح." });
     }
 
     const allowed =
@@ -87,7 +87,7 @@ module.exports = async function handler(req, res) {
       (method === "POST" && ["delivery-requests","view-events","ad-events","support-reports","owner/app-settings/restore"].includes(path));
 
     if (!allowed) {
-      return send(res, 404, { ok: false, message: "Unsupported library route" });
+      return send(res, 404, { ok: false, code: "UNSUPPORTED_LIBRARY_ROUTE", message: "مسار خدمة المكتبة غير مدعوم." });
     }
 
     const upstream = await fetch(webhook, {
@@ -99,14 +99,14 @@ module.exports = async function handler(req, res) {
 
     const raw = await upstream.text();
     if (raw.length > 1000000) {
-      return send(res, 502, { ok: false, message: "Invalid upstream response" });
+      return send(res, 502, { ok: false, code: "UPSTREAM_RESPONSE_TOO_LARGE", message: "ردّ البوت تجاوز الحجم المسموح." });
     }
 
     let envelope;
     try {
       envelope = JSON.parse(raw);
     } catch (_) {
-      return send(res, 502, { ok: false, message: "Invalid library response" });
+      return send(res, 502, { ok: false, code: "UPSTREAM_INVALID_RESPONSE", message: "صيغة الرد القادمة من البوت غير صالحة." });
     }
 
     const result = envelope && envelope.result && typeof envelope.result === "object"
@@ -114,14 +114,22 @@ module.exports = async function handler(req, res) {
       : envelope;
 
     if (!result || typeof result.ok !== "boolean") {
-      return send(res, 502, { ok: false, message: "Invalid library response" });
+      return send(res, 502, { ok: false, code: "UPSTREAM_INVALID_RESPONSE", message: "صيغة الرد القادمة من البوت غير صالحة." });
     }
 
-    res.statusCode = upstream.ok ? 200 : 502;
+    if (!upstream.ok) {
+      return send(res, 502, {
+        ok: false,
+        code: "UPSTREAM_HTTP_" + upstream.status,
+        upstreamStatus: upstream.status,
+        message: "رفض خادم البوت الطلب برمز HTTP " + upstream.status + ". تحقق من تنفيذ أمر scm_miniapp_api."
+      });
+    }
+    res.statusCode = 200;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
     return res.end(JSON.stringify(result));
   } catch (_) {
-    return send(res, 502, { ok: false, message: "Library service is temporarily unavailable" });
+    return send(res, 502, { ok: false, code: "PROXY_UPSTREAM_EXCEPTION", message: "تعذر على وسيط المكتبة إكمال الاتصال بخادم البوت." });
   }
 };
