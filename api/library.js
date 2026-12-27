@@ -49,6 +49,13 @@ module.exports = async function handler(req, res) {
     }
 
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      console.warn("[miniapp-api-reject]", JSON.stringify({
+        code: "INVALID_REQUEST_BODY",
+        method: req.method,
+        originPresent: Boolean(origin),
+        contentType: String(req.headers["content-type"] || ""),
+        bodyType: typeof req.body
+      }));
       return send(res, 400, { ok: false, code: "INVALID_REQUEST_BODY", message: "صيغة جسم الطلب غير صالحة أو فارغة." });
     }
 
@@ -58,8 +65,34 @@ module.exports = async function handler(req, res) {
     const query = payload.query && typeof payload.query === "object" && !Array.isArray(payload.query) ? payload.query : {};
     const body = payload.body && typeof payload.body === "object" && !Array.isArray(payload.body) ? payload.body : {};
 
-    if (!initData || initData.length > 12000 || path.length > 220 || path.includes("..") || path.includes("\\")) {
-      return send(res, 400, { ok: false, code: "INVALID_TELEGRAM_REQUEST", message: "بيانات جلسة Telegram أو مسار الطلب غير صالح." });
+    if (!initData) {
+      console.warn("[miniapp-api-reject]", JSON.stringify({
+        code: "MISSING_TELEGRAM_INITDATA",
+        method,
+        path,
+        originPresent: Boolean(origin),
+        contentType: String(req.headers["content-type"] || ""),
+        bodyType: typeof req.body
+      }));
+      return send(res, 400, { ok: false, code: "MISSING_TELEGRAM_INITDATA", message: "لم تصل بيانات جلسة Telegram إلى خادم المكتبة. أعد فتح التطبيق من داخل البوت." });
+    }
+    if (initData.length > 12000) {
+      console.warn("[miniapp-api-reject]", JSON.stringify({
+        code: "TELEGRAM_INITDATA_TOO_LARGE",
+        method,
+        path,
+        initDataLength: initData.length
+      }));
+      return send(res, 400, { ok: false, code: "TELEGRAM_INITDATA_TOO_LARGE", message: "بيانات جلسة Telegram تجاوزت الحد المسموح." });
+    }
+    if (!path || path.length > 220 || path.includes("..") || path.includes("\\")) {
+      console.warn("[miniapp-api-reject]", JSON.stringify({
+        code: "INVALID_API_PATH",
+        method,
+        pathLength: path.length,
+        initDataPresent: true
+      }));
+      return send(res, 400, { ok: false, code: "INVALID_API_PATH", message: "مسار طلب المكتبة غير صالح.", method, pathLength: path.length });
     }
 
     const allowed =
