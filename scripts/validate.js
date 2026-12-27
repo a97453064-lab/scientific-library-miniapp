@@ -13,6 +13,8 @@ new vm.Script(inlineScript, { filename: "index.inline.js" });
 
 const proxy = fs.readFileSync("api/library.js", "utf8");
 new vm.Script(proxy, { filename: "api/library.js" });
+const imageUpload = fs.readFileSync("api/admin-image-upload.js", "utf8");
+new vm.Script(imageUpload, { filename: "api/admin-image-upload.js" });
 
 const manifest = JSON.parse(fs.readFileSync("manifest.webmanifest", "utf8"));
 assert.equal(manifest.lang, "ar");
@@ -40,4 +42,9 @@ for (const route of requiredApiRoutes) {
   assert.ok(proxy.includes(route), "Missing proxy allowlist marker: " + route);
 }
 
-console.log("Mini App validation passed: client JS, API proxy JS, manifest, and required feature markers.");
+assert.ok(html.includes("data-image-target=\\"owner-logo-url\\""), "Logo image upload control is missing");
+assert.ok(html.includes("data-image-target=\\"owner-icon-url\\""), "App icon upload control is missing");
+assert.ok(html.includes("data-image-target=\\"owner-hero-image\\""), "Cover image upload control is missing");
+assert.ok(html.includes("data-image-target=\\"ad-image\\""), "Ad image upload control is missing");
+assert.ok(imageUpload.includes("verifyOwner") && imageUpload.includes("maximumSizeInBytes: 5 * 1024 * 1024"), "Owner authorization or upload size limit is missing");
+console.log("Mini App validation passed: client JS, API proxy JS, owner image upload API, manifest, and required feature markers.");
