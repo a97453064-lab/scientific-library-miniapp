@@ -73,9 +73,9 @@ module.exports = async function handler(req, res) {
         path === "owner/dashboard" ||
         path === "owner/themes" ||
         path === "owner/app-settings" ||
-        /^content\\/[A-Za-z0-9:_-]+$/.test(path)
+        /^content\/[A-Za-z0-9:_-]+$/.test(path)
       )) ||
-      ((method === "PUT" || method === "DELETE") && /^me\\/favorites\\/[A-Za-z0-9:_-]+$/.test(path)) ||
+      ((method === "PUT" || method === "DELETE") && /^me\/favorites\/[A-Za-z0-9:_-]+$/.test(path)) ||
       (method === "PUT" && (
         path === "me/preferences" ||
         path === "owner/themes" ||
