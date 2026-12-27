@@ -30,7 +30,9 @@ for (const feature of requiredClientFeatures) {
 const requiredApiRoutes = [
   'path === "popular"', 'path === "owner/analytics"',
   '"support-reports"', '"owner/app-settings/restore"',
-  '"ad-events"', '"view-events"'
+  '"ad-events"', '"view-events"',
+  '"MISSING_TELEGRAM_INITDATA"', '"INVALID_REQUEST_BODY"',
+  '"UPSTREAM_HTTP_'
 ];
 for (const route of requiredApiRoutes) {
   assert.ok(proxy.includes(route), "Missing proxy allowlist marker: " + route);
