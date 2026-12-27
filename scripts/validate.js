@@ -28,7 +28,7 @@ for (const feature of requiredClientFeatures) {
 }
 
 const requiredApiRoutes = [
-  'path == "popular"', 'path == "owner/analytics"',
+  'path === "popular"', 'path === "owner/analytics"',
   'path == "support-reports"', 'path == "owner/app-settings/restore"',
   'path == "ad-events"', 'path == "view-events"'
 ];
