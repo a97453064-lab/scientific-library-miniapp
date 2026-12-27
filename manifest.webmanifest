@@ -10,7 +10,7 @@
   "theme_color": "#123b70",
   "icons": [
     {
-      "src": "assets/committee-logo.webp",
+      "src": "https://raw.githubusercontent.com/a97453064-lab/scientific-library-miniapp/main/assets/committee-logo.webp",
       "sizes": "512x512",
       "type": "image/webp",
       "purpose": "any"
