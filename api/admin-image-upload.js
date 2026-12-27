@@ -61,7 +61,7 @@ module.exports = async function handler(req, res) {
       body,
       request: req,
       onBeforeGenerateToken: async (pathname, clientPayload) => {
-        const allowedPath = /^admin-images\/(logo|icon|cover|ad)\/[A-Za-z0-9._-]{1,140}$/.test(pathname);
+        const allowedPath = /^admin-images\/(logo|icon|cover|cover2|ad)\/[A-Za-z0-9._-]{1,140}$/.test(pathname);
         if (!allowedPath) throw new Error("مسار رفع الصورة غير مسموح.");
         if (!(await verifyOwner(String(clientPayload || "")))) {
           throw new Error("يجب تسجيل الدخول بحساب مالك البوت لرفع الصور.");
