@@ -66,6 +66,7 @@ module.exports = async function handler(req, res) {
       (method === "GET" && (
         path === "bootstrap" ||
         path === "content" ||
+        path === "popular" ||
         path === "search" ||
         path === "me/favorites" ||
         path === "me/recent" ||
@@ -81,7 +82,7 @@ module.exports = async function handler(req, res) {
         path === "owner/themes" ||
         path === "owner/app-settings"
       )) ||
-      (method === "POST" && path === "delivery-requests");
+      (method === "POST" && (path === "delivery-requests" || path === "view-events"));
 
     if (!allowed) {
       return send(res, 404, { ok: false, message: "Unsupported library route" });
