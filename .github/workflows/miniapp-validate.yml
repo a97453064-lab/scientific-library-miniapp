@@ -17,20 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Validate inline JavaScript
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          html = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S | re.I)
-          if not scripts:
-              raise SystemExit("No inline application script found")
-          Path("/tmp/miniapp-inline.js").write_text(scripts[-1], encoding="utf-8")
-          PY
-          node --check /tmp/miniapp-inline.js
-      - name: Validate API proxy JavaScript
+      - name: Validate client, API, manifest and required features
+        run: node scripts/validate.js
+      - name: Validate API proxy
         run: node --check api/library.js
-      - name: Validate public manifest JSON
-        run: python -m json.tool manifest.webmanifest > /dev/null
