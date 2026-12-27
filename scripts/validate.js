@@ -21,7 +21,7 @@ assert.equal(manifest.dir, "rtl");
 const requiredClientFeatures = [
   'value="system"', 'value="light"', 'value="dark"',
   'data-a="owner-save-settings"', 'data-a="owner-history-restore"',
-  'data-a="submit-support-report"', 'data-a="share-content"'
+  'data-a="submit-support-report"', 'data-a="share-content"', 'data-a="owner-ad-edit"'
 ];
 for (const feature of requiredClientFeatures) {
   assert.ok(html.includes(feature), "Missing client feature marker: " + feature);
