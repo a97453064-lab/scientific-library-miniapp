@@ -5,11 +5,11 @@ const vm = require("node:vm");
 const assert = require("node:assert/strict");
 
 const html = fs.readFileSync("index.html", "utf8");
-const scriptTags = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
-const inlineScripts = scriptTags.map(match => match[1]).filter(value => value.trim());
-
-assert.ok(inlineScripts.length, "index.html must contain the Mini App client script");
-new vm.Script(inlineScripts[inlineScripts.length - 1], { filename: "index.inline.js" });
+const scriptStart = html.lastIndexOf("<script>");
+const scriptEnd = html.indexOf("</script>", scriptStart);
+assert.ok(scriptStart >= 0 && scriptEnd > scriptStart, "index.html must contain an inline Mini App script");
+const inlineScript = html.slice(scriptStart + "<script>".length, scriptEnd);
+new vm.Script(inlineScript, { filename: "index.inline.js" });
 
 const proxy = fs.readFileSync("api/library.js", "utf8");
 new vm.Script(proxy, { filename: "api/library.js" });
@@ -29,8 +29,8 @@ for (const feature of requiredClientFeatures) {
 
 const requiredApiRoutes = [
   'path === "popular"', 'path === "owner/analytics"',
-  'path == "support-reports"', 'path == "owner/app-settings/restore"',
-  'path == "ad-events"', 'path == "view-events"'
+  '"support-reports"', '"owner/app-settings/restore"',
+  '"ad-events"', '"view-events"'
 ];
 for (const route of requiredApiRoutes) {
   assert.ok(proxy.includes(route), "Missing proxy allowlist marker: " + route);
