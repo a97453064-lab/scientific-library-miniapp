@@ -111,7 +111,7 @@ module.exports = async function handler(req, res) {
         path === "owner/analytics" ||
         /^content\/[A-Za-z0-9:_-]+$/.test(path)
       )) ||
-      ((method === "PUT" || method === "DELETE") && /^me\/favorites\/[A-Za-z0-9:_-]+$/.test(path)) ||
+      ((method === "PUT" || method === "DELETE") && (path === "me/favorites" || /^me\/favorites\/[A-Za-z0-9:_-]+$/.test(path))) ||
       (method === "PUT" && (
         path === "me/preferences" ||
         path === "owner/themes" ||
