@@ -116,7 +116,7 @@ body.app-dark .navbar button.active{background:#20374d;color:#eaf4ff}
 <body><main id="app"><div class="loading"><span class="spinner"></span><p>تهيئة المكتبة العلمية…</p></div></main>
 <script>
 (()=>{'use strict';
-const tg=window.Telegram&&Telegram.WebApp?Telegram.WebApp:null,app=document.getElementById('app'),params=new URLSearchParams(location.search),api=params.get('api')||'/api/library',bot='https://t.me/Bakeel_ESCL_FAS_Bot',size=10;
+const tg=window.Telegram&&Telegram.WebApp?Telegram.WebApp:null,app=document.getElementById('app'),params=new URLSearchParams(location.search),api='/api/library',bot='https://t.me/Bakeel_ESCL_FAS_Bot',size=10;
 let cats=[['lectures','الملخصات','ملخصات المقررات والمحاضرات','📘'],['models','النماذج','نماذج الامتحانات والتدريبات','📝'],['videos','الفيديوهات','الشروحات المرئية','🎬'],['photos','الصور','صور المحاضرات والسبورة','🖼️'],['audio','التسجيلات','تسجيلات المحاضرات','🎧'],['books','مراجع وأخرى','مراجع ومواد علمية إضافية','📚'],['weekly','الموجزات الأسبوعية','الموجزات المرتبطة بالمقررات','🗓️'],['monthly','موجز نهاية الفصل والمقرر المحذوف','محتوى نهاية الفصل','📑']];
 const s={boot:null,view:'welcome',dept:'',level:'',term:'',course:'',category:'',q:'',items:[],count:0,offset:0,title:'',selected:null,favorites:[],recent:[],latest:[],popular:[],ads:[],adIndex:0,paused:false,timer:null,progress:null,pageTrail:[],sort:'newest',ownerAppSettings:null,ownerSettingsHistory:[],searchTimer:null,searchAbort:null,publicCache:null};
 Object.assign(s,{preferences:{theme_id:"navy-academic",appearance:"system",font_scale:100,density:"comfortable",reduce_motion:false,start_page:"home"},themeSettings:null,ownerDashboard:null,ownerThemes:null});
