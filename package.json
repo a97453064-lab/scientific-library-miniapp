@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@vercel/blob": "3.0.1"
+  }
+}
