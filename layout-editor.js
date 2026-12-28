@@ -303,7 +303,7 @@ async function openLayoutEditor(groupIds){
     s.ownerAppSettings={...cfg,layout_settings:state.draft};
     s.boot.layout_settings=state.draft;
     state.saved=JSON.parse(JSON.stringify(state.draft));
-    closeLayoutEditor(false);applyLayoutSettingsToScreen(state.saved);toast("تم حفظ تخطيط الواجهة لجميع المستخدمين.");
+    closeLayoutEditor(false);applyLayoutSettingsToScreen(state.saved,state.allowedGroups);toast("تم حفظ تخطيط الواجهة لجميع المستخدمين.");
   }catch(err){if(btn){btn.disabled=false;btn.textContent="حفظ التخطيط";}toast(errorText(err));}
 }
 
