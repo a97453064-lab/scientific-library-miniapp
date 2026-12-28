@@ -5,6 +5,11 @@ const LAYOUT_GROUPS=[
 {id:"global.topActions",page:"عام",title:"الأزرار العلوية",columns:3,samples:[["themes","اختيار المظهر"],["help","المساعدة"],["owner-dashboard","لوحة المالك"]]},
 {id:"global.bottomNav",page:"عام",title:"شريط التنقل السفلي",columns:3,samples:[["home","الرئيسية"],["library","المكتبة"],["search","البحث"],["favorites","المفضلة"]]},
 {id:"home.shortcuts",page:"الرئيسية",title:"اختصارات الوصول السريع",columns:1,samples:[["academic","المكتبة الأكاديمية"],["search","البحث المتقدم"],["latest","أحدث الإضافات"]]},
+{id:"home.sections",page:"الرئيسية",title:"أقسام الصفحة الرئيسية",columns:1,samples:[]},
+{id:"home.featured",page:"الرئيسية",title:"المحتويات المميزة",columns:1,samples:[]},
+{id:"home.popular",page:"الرئيسية",title:"الأكثر تصفحًا",columns:1,samples:[]},
+{id:"home.recent",page:"الرئيسية",title:"متابعة التصفح",columns:1,samples:[]},
+{id:"home.categories",page:"الرئيسية",title:"تصنيفات الصفحة الرئيسية",columns:2,samples:[]},
 {id:"home.latest",page:"الرئيسية",title:"بطاقات أحدث الإضافات",columns:1,samples:[]},
 {id:"library.entries",page:"المكتبة",title:"مداخل المكتبة",columns:1,samples:[["academic","المكتبة الأكاديمية"],["search","البحث المتقدم"],["favorites","المفضلة"],["recent","ملفاتي الأخيرة"],["help","المساعدة والدعم"]]},
 {id:"library.filters",page:"المكتبة الأكاديمية",title:"مرشحات التصفح الأكاديمي",columns:1,samples:[["field-dept","القسم"],["fields-level-term","المستوى والفصل"],["field-course","المقرر"]]},
@@ -49,40 +54,48 @@ function layoutNodeLabel(node,index){
   return (node.querySelector("strong")?.textContent||node.querySelector("h3,h4")?.textContent||node.textContent||"عنصر "+(index+1)).trim().replace(/\s+/g," ").slice(0,90);
 }
 function layoutSectionContainer(kind){
-  const id=kind==="owner.sections"?"layout-owner-sections":"layout-help-sections";
+  const id=kind==="owner.sections"?"layout-owner-sections":kind==="home.sections"?"layout-home-sections":"layout-help-sections";
   let container=app.querySelector("#"+id);
   if(container)return container;
-  const nodes=Array.from(app.querySelectorAll(":scope > .section"));
+  const shell=app.querySelector(".page-shell");
+  const target=kind==="owner.sections"?(shell?.querySelector(".owner-dashboard-page")||shell):shell;
+  if(!target)return null;
+  const nodes=Array.from(target.children).filter(x=>x.classList.contains("section"));
   if(!nodes.length)return null;
   container=document.createElement("div");container.id=id;container.className="layout-sections";
-  app.insertBefore(container,nodes[0]);nodes.forEach(node=>container.appendChild(node));
+  target.insertBefore(container,nodes[0]);nodes.forEach(node=>container.appendChild(node));
   return container;
-}
-function layoutGroupInfo(id){
+}function layoutGroupInfo(id){
   let container=null,nodes=[];
-  const sections=Array.from(app.querySelectorAll(".section"));
+  const shell=app.querySelector(".page-shell");
+  const sections=Array.from(shell?.querySelectorAll(".section")||[]);
+  const sectionByHeading=title=>sections.find(section=>Array.from(section.querySelectorAll("h2,h3")).some(h=>String(h.textContent||"").trim()===title));
   if(id==="global.topActions"){container=app.querySelector(".top-actions");nodes=container?Array.from(container.children).filter(x=>x.classList.contains("top-action")):[];}
   else if(id==="global.bottomNav"){container=app.querySelector(".navbar");nodes=container?Array.from(container.children).filter(x=>x.tagName==="BUTTON"):[];}
-  else if(id==="home.shortcuts"&&s.view==="home"){container=sections[1]?.querySelector(".grid");nodes=container?Array.from(container.children).filter(x=>x.classList.contains("entry")):[];}
-  else if(id==="home.latest"&&s.view==="home"){container=sections[sections.length-1]?.querySelector(".list");nodes=container?Array.from(container.children):[];}
-  else if(id==="library.entries"&&s.view==="library"){container=sections[0]?.querySelector(".grid");nodes=container?Array.from(container.children).filter(x=>x.classList.contains("entry")):[];}
-  else if(id==="library.filters"&&s.view==="academic"){container=app.querySelector(".filterbox");nodes=container?Array.from(container.children).filter(x=>x.matches(".field,.filters2")):[];}
-  else if(id==="library.categories"&&s.view==="academic"){container=app.querySelector("#category-area .category-grid");nodes=container?Array.from(container.children):[];}
-  else if(id==="library.results"&&s.view==="list"&&!["نتائج البحث","المفضلة","ملفاتي الأخيرة"].includes(s.title)){container=app.querySelector(".section .list");nodes=container?Array.from(container.children):[];}
-  else if(id==="search.filters"&&s.view==="search"){container=app.querySelector(".filterbox");nodes=container?Array.from(container.children).filter(x=>x.matches(".field,.filters2")):[];}
-  else if(id==="search.results"&&s.view==="search"){container=app.querySelector("#live-search-results .list");nodes=container?Array.from(container.children):[];}
-  else if(id==="search.results"&&s.view==="list"&&s.title==="نتائج البحث"){container=app.querySelector(".section .list");nodes=container?Array.from(container.children):[];}
-  else if(id==="favorites.items"&&s.view==="list"&&s.title==="المفضلة"){container=app.querySelector(".section .list");nodes=container?Array.from(container.children):[];}
-  else if(id==="recent.items"&&s.view==="list"&&s.title==="ملفاتي الأخيرة"){container=app.querySelector(".section .list");nodes=container?Array.from(container.children):[];}
-  else if(id==="content.actions"&&s.view==="detail"){container=app.querySelector(".detail .share-row");nodes=container?Array.from(container.children).filter(x=>x.tagName==="BUTTON"):[];}
-  else if(id==="content.attachments"&&s.view==="detail"){container=app.querySelector("#content-attachments");nodes=container?Array.from(container.children).filter(x=>x.matches(".attachment,button")):[];}
-  else if(id==="appearance.options"&&s.view==="themes"){container=app.querySelector(".form-grid");nodes=container?Array.from(container.children).filter(x=>x.classList.contains("form-field")):[];}
-  else if(id==="appearance.themes"&&s.view==="themes"){container=app.querySelector(".theme-grid");nodes=container?Array.from(container.children):[];}
+  else if(id==="home.sections"&&s.view==="home"){container=layoutSectionContainer(id);nodes=container?Array.from(container.children):[];}
+  else if(id==="home.shortcuts"&&s.view==="home"){container=sectionByHeading("الوصول السريع")?.querySelector(".grid");nodes=container?Array.from(container.children).filter(x=>x.classList.contains("entry")):[];}
+  else if(id==="home.latest"&&s.view==="home"){container=sectionByHeading("أحدث الإضافات")?.querySelector(".list");nodes=container?Array.from(container.children):[];}
+  else if(id==="home.featured"&&s.view==="home"){container=sectionByHeading("محتويات مميزة")?.querySelector(".list");nodes=container?Array.from(container.children):[];}
+  else if(id==="home.popular"&&s.view==="home"){container=sectionByHeading("الأكثر تصفحًا")?.querySelector(".list");nodes=container?Array.from(container.children):[];}
+  else if(id==="home.recent"&&s.view==="home"){container=sectionByHeading("متابعة التصفح")?.querySelector(".list");nodes=container?Array.from(container.children):[];}
+  else if(id==="home.categories"&&s.view==="home"){container=sectionByHeading("تصنيفات المكتبة الفعلية")?.querySelector(".category-grid");nodes=container?Array.from(container.children):[];}
+  else if(id==="library.entries"&&s.view==="library"){container=sections.find(x=>x.querySelector(".grid .entry"))?.querySelector(".grid");nodes=container?Array.from(container.children).filter(x=>x.classList.contains("entry")):[];}
+  else if(id==="library.filters"&&s.view==="academic"){container=shell?.querySelector(".filterbox");nodes=container?Array.from(container.children).filter(x=>x.matches(".field,.filters2")):[];}
+  else if(id==="library.categories"&&s.view==="academic"){container=shell?.querySelector("#category-area .category-grid");nodes=container?Array.from(container.children):[];}
+  else if(id==="library.results"&&s.view==="list"&&s.title!=="نتائج البحث"&&s.title!=="المفضلة"&&s.title!=="ملفاتي الأخيرة"){container=shell?.querySelector(".section .list");nodes=container?Array.from(container.children):[];}
+  else if(id==="search.filters"&&s.view==="search"){container=shell?.querySelector(".filterbox");nodes=container?Array.from(container.children).filter(x=>x.matches(".field,.filters2")):[];}
+  else if(id==="search.results"&&s.view==="search"){container=shell?.querySelector("#live-search-results .list");nodes=container?Array.from(container.children):[];}
+  else if(id==="search.results"&&s.view==="list"&&s.title==="نتائج البحث"){container=shell?.querySelector(".section .list");nodes=container?Array.from(container.children):[];}
+  else if(id==="favorites.items"&&s.view==="list"&&s.title==="المفضلة"){container=shell?.querySelector(".section .list");nodes=container?Array.from(container.children):[];}
+  else if(id==="recent.items"&&s.view==="list"&&s.title==="ملفاتي الأخيرة"){container=shell?.querySelector(".section .list");nodes=container?Array.from(container.children):[];}
+  else if(id==="content.actions"&&s.view==="detail"){container=shell?.querySelector(".detail .share-row");nodes=container?Array.from(container.children).filter(x=>x.tagName==="BUTTON"):[];}
+  else if(id==="content.attachments"&&s.view==="detail"){container=shell?.querySelector("#content-attachments");nodes=container?Array.from(container.children).filter(x=>x.matches(".attachment,button")):[];}
+  else if(id==="appearance.options"&&s.view==="themes"){container=shell?.querySelector(".form-grid");nodes=container?Array.from(container.children).filter(x=>x.classList.contains("form-field")):[];}
+  else if(id==="appearance.themes"&&s.view==="themes"){container=shell?.querySelector(".theme-grid");nodes=container?Array.from(container.children):[];}
   else if(id==="help.sections"&&s.view==="help"){container=layoutSectionContainer(id);nodes=container?Array.from(container.children):[];}
   else if(id==="owner.sections"&&s.view==="owner"){container=layoutSectionContainer(id);nodes=container?Array.from(container.children):[];}
   return {container,nodes};
-}
-function layoutSamples(group){
+}function layoutSamples(group){
   if(group.id==="home.latest"||group.id==="library.results"||group.id==="search.results"||group.id==="favorites.items"||group.id==="recent.items"){
     let source=group.id==="favorites.items"?s.favorites:group.id==="recent.items"?s.recent:(s.ownerSelectable?.length?s.ownerSelectable:s.latest);
     return (source||[]).slice(0,12).map((x,i)=>({key:String(x.id||("content-"+i)),label:String(x.title||x.course_title||("محتوى "+(i+1)))}));
@@ -283,7 +296,7 @@ function layoutPageGroupIds(title){
   if(!s.boot?.capabilities?.manage_app_ui||s.view==="owner"||s.view==="loading"||s.view==="welcome")return [];
   const common=["global.topActions","global.bottomNav"];
   let page=[];
-  if(s.view==="home")page=["home.shortcuts","home.latest"];
+  if(s.view==="home")page=["home.sections","home.shortcuts","home.featured","home.popular","home.recent","home.categories","home.latest"];
   else if(s.view==="library")page=["library.entries"];
   else if(s.view==="academic")page=["library.filters","library.categories"];
   else if(s.view==="search")page=["search.filters","search.results"];
