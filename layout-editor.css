@@ -1,0 +1,80 @@
+<style id="miniapp-layout-editor-style">
+.layout-sections{display:grid;gap:12px;min-width:0}
+.layout-editor-overlay{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(8,20,36,.68);direction:rtl}
+.layout-editor-panel{width:min(100%,680px);max-height:94vh;overflow:auto;padding:17px;border-radius:22px;background:var(--paper,#fff);color:var(--ink,#17324d);box-shadow:0 20px 70px rgba(0,0,0,.28)}
+.layout-editor-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.layout-editor-head h2{margin:0;font-size:18px;color:var(--blue,#07549a)}
+.layout-editor-head p{margin:5px 0 0;color:var(--muted,#687f96);font-size:12px}
+.layout-editor-close{width:36px;height:36px;border:1px solid var(--line,#d5e6f6);border-radius:12px;background:transparent;color:inherit;font-size:23px}
+.layout-editor-controls{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:17px}
+.layout-editor-controls label,.layout-editor-footer label{display:grid;gap:6px;color:var(--muted,#687f96);font-size:11px}
+.layout-editor-controls select,.layout-editor-footer select,.layout-editor-span select{width:100%;min-width:0;padding:10px;border:1px solid var(--line,#d5e6f6);border-radius:11px;background:var(--bg,#edf5fc);color:var(--ink,#17324d)}
+.layout-preview-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:18px 0 9px}
+.layout-preview-heading b{font-size:13px}
+.layout-preview-heading span{color:var(--muted,#687f96);font-size:10px;line-height:1.6;text-align:start}
+.layout-editor-preview{display:grid;gap:8px;max-height:38vh;overflow:auto;padding:2px}
+.layout-editor-item{display:flex;align-items:center;gap:7px;min-width:0;padding:9px;border:1px solid var(--line,#d5e6f6);border-radius:12px;background:var(--bg,#edf5fc)}
+.layout-editor-item[draggable=true]{cursor:grab}
+.layout-editor-grip{font-size:17px;color:var(--muted,#687f96)}
+.layout-editor-item-label{flex:1;min-width:0;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.layout-editor-span{display:grid;gap:2px;color:var(--muted,#687f96);font-size:9px}
+.layout-editor-span select{padding:5px}
+.layout-editor-move{display:flex;gap:3px}
+.layout-editor-move button{width:26px;height:26px;border:1px solid var(--line,#d5e6f6);border-radius:7px;background:var(--paper,#fff);color:var(--ink,#17324d)}
+.layout-editor-move button:disabled{opacity:.35;cursor:default}
+.layout-editor-footer{display:grid;gap:12px;margin-top:16px}
+.layout-editor-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.layout-editor-buttons button{min-height:40px;font-size:11px}
+.content-attachments{display:grid;gap:8px}
+@media(max-width:480px){.layout-editor-panel{padding:13px}.layout-editor-controls{grid-template-columns:1fr}.layout-editor-preview{max-height:34vh}.layout-editor-item{flex-wrap:wrap}.layout-editor-item-label{flex-basis:45%}.layout-editor-span{min-width:70px}}
+</style><style id="scm-owner-mobile-layout-fix">
+.owner-dashboard-page{width:100%;max-width:100%;min-width:0;overflow-x:clip}
+.owner-dashboard-page,.owner-dashboard-page *{min-width:0}
+.owner-dashboard-page .section{width:100%;max-width:100%;padding-left:clamp(10px,3.2vw,18px);padding-right:clamp(10px,3.2vw,18px)}
+.owner-dashboard-page .panel{max-width:100%;min-width:0;padding:15px}
+.owner-dashboard-page .toolbar{gap:8px;flex-wrap:wrap}
+.owner-dashboard-page .control-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.owner-dashboard-page input,.owner-dashboard-page select,.owner-dashboard-page textarea{width:100%;max-width:100%;min-width:0}
+.owner-dashboard-page .metric{min-width:0;overflow-wrap:anywhere}
+.owner-dashboard-page .actions>.btn{max-width:100%;white-space:normal}
+.layout-editor-overlay{overflow-y:auto;overscroll-behavior:contain}
+.layout-editor-panel{box-sizing:border-box;width:min(100%,680px);max-width:100%;max-height:calc(100dvh - 24px);overflow-y:auto;overflow-x:hidden}
+.layout-editor-controls{grid-template-columns:minmax(0,2fr) minmax(110px,1fr)}
+.layout-editor-preview{max-width:100%;min-width:0;overflow-wrap:anywhere}
+.layout-editor-footer{min-width:0}
+.layout-editor-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.layout-editor-buttons .btn{width:100%;min-width:0;white-space:normal}
+@media (max-width:600px){
+ #app{width:100%;max-width:100%;overflow-x:clip}
+ .header{padding:16px 13px 18px}
+ .top-actions{gap:6px}
+ .top-action{flex:1 1 calc(50% - 6px);justify-content:center;min-width:0;padding:8px 7px;font-size:11px;white-space:normal;text-align:center}
+ .owner-dashboard-page .section{padding-left:11px;padding-right:11px}
+ .owner-dashboard-page .hero-panel{padding:18px 14px;border-radius:18px}
+ .owner-dashboard-page .hero-panel h2{font-size:20px;line-height:1.45}
+ .owner-dashboard-page .dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .owner-dashboard-page .theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .owner-dashboard-page .form-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+ .owner-dashboard-page .filters2{grid-template-columns:minmax(0,1fr)}
+ .owner-dashboard-page .panel{padding:13px 11px;border-radius:16px}
+ .owner-dashboard-page .metric{padding:10px;border-radius:13px}
+ .owner-dashboard-page .metric strong{font-size:20px}
+ .owner-dashboard-page .control-line{align-items:flex-start;padding:10px 0}
+ .owner-dashboard-page .actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .owner-dashboard-page .actions>.btn{width:100%;font-size:13px}
+ .layout-editor-overlay{align-items:flex-start;justify-content:center;padding:max(8px,env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom))}
+ .layout-editor-panel{width:100%;max-width:100%;max-height:calc(100vh - 20px);padding:13px;border-radius:17px;margin:0 auto}
+ .layout-editor-head{gap:8px}
+ .layout-editor-head h2{font-size:17px}
+ .layout-editor-controls{grid-template-columns:minmax(0,1fr);gap:8px}
+ .layout-editor-preview{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .layout-editor-footer label{min-width:0}
+ .layout-editor-buttons{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .layout-editor-buttons .btn{padding:9px 6px;font-size:12px}
+}
+@media (max-width:380px){
+ .owner-dashboard-page .theme-grid{grid-template-columns:minmax(0,1fr)}
+ .layout-editor-preview{grid-template-columns:minmax(0,1fr)}
+ .layout-editor-buttons{grid-template-columns:minmax(0,1fr)}
+}
+</style>
