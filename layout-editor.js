@@ -1,3 +1,6 @@
+window.SCMLayoutEditorModule=function(ctx){
+"use strict";
+const {s,app,call,toast,errorText,e,ownerPage,screen}=ctx;
 const LAYOUT_GROUPS=[
 {id:"global.topActions",page:"عام",title:"الأزرار العلوية",columns:3,samples:[["themes","اختيار المظهر"],["help","المساعدة"],["owner-dashboard","لوحة المالك"]]},
 {id:"global.bottomNav",page:"عام",title:"شريط التنقل السفلي",columns:3,samples:[["home","الرئيسية"],["library","المكتبة"],["search","البحث"],["favorites","المفضلة"]]},
@@ -227,3 +230,5 @@ document.addEventListener("click",function(ev){
   ev.stopImmediatePropagation();
   openLayoutEditor();
 },true);
+
+};
