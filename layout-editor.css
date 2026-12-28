@@ -89,3 +89,8 @@
 .layout-editor-toggle{font-weight:700}
 @media(max-width:600px){.layout-editor-appearance{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.layout-page-tools{margin-bottom:9px}.layout-page-format-btn{min-height:33px;padding:6px 11px}}
 @media(max-width:380px){.layout-editor-appearance{grid-template-columns:minmax(0,1fr)}}
+
+/* Reliable touch target for the layout editor inside Telegram WebView. */
+.layout-editor-overlay{z-index:2147483000;pointer-events:auto;touch-action:pan-y}
+.layout-editor-panel{pointer-events:auto}
+.layout-editor-close{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation;cursor:pointer}
