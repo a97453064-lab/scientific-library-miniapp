@@ -152,4 +152,67 @@ function renderLayoutEditor(){
   const copyOptions=LAYOUT_GROUPS.filter(x=>x.id!==group.id).map(x=>'<option value="'+e(x.id)+'">'+e(x.page+' — '+x.title)+'</option>').join('');
   const rows=items.map((item,i)=>'<div class="layout-editor-item" draggable="true" data-layout-item="'+e(item.key)+'"><span class="layout-editor-grip" aria-hidden="true">⠿</span><span class="layout-editor-item-label">'+e(item.label)+'</span><label class="layout-editor-span">العرض<select data-layout-span="'+e(item.key)+'">'+[1,2,3].map(n=>'<option value="'+n+'" '+(Number(config.spans?.[item.key]||1)===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><span class="layout-editor-move"><button type="button" data-layout-move="-1" data-key="'+e(item.key)+'" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-layout-move="1" data-key="'+e(item.key)+'" '+(i===items.length-1?'disabled':'')+'>↓</button></span></div>').join('');
   const note=data.info.nodes.length?'التعديلات تظهر مباشرة على هذه الصفحة.':'يمكن تعديل الأعمدة والنسق العام هنا؛ افتح الصفحة المقابلة لمعاينة ترتيب عناصرها الفعلية.';
-  overlay.innerHTML='<div class="layout-editor-panel" role="dialog"
+  overlay.innerHTML='<div class="layout-editor-panel" role="dialog" aria-modal="true" aria-label="تنسيق جميع الصفحات"><div class="layout-editor-head"><div><h2>تنسيق جميع الصفحات</h2><p>تغيير الأعمدة والعرض والترتيب دون تغيير وظائف الأزرار أو معرفاتها.</p></div><button type="button" class="layout-editor-close" data-layout-action="close">×</button></div><div class="layout-editor-controls"><label>الصفحة والمجموعة<select id="layout-group-select">'+options+'</select></label><label>عدد الأعمدة<select id="layout-columns">'+[1,2,3].map(n=>'<option value="'+n+'" '+(config.columns===n?'selected':'')+'>'+n+' أعمدة</option>').join('')+'</select></label></div><div class="layout-preview-heading"><b>معاينة العناصر</b><span>'+e(note)+'</span></div><div class="layout-editor-preview" style="grid-template-columns:repeat('+config.columns+',minmax(0,1fr))">'+(rows||'<p class="muted">لا توجد عناصر في هذه المجموعة بعد.</p>')+'</div><div class="layout-editor-footer"><label>نسخ تخطيط من مجموعة أخرى<select id="layout-copy-source"><option value="">اختر مجموعة</option>'+copyOptions+'</select></label><div class="layout-editor-buttons"><button type="button" class="btn soft" data-layout-action="copy">نسخ التخطيط</button><button type="button" class="btn soft" data-layout-action="reset-group">استعادة المجموعة</button><button type="button" class="btn danger" data-layout-action="reset-all">استعادة التصميم الافتراضي</button><button type="button" class="btn primary" data-layout-action="save">حفظ التخطيط</button></div></div></div>';
+  overlay.querySelector("#layout-group-select").addEventListener("change",ev=>{layoutEditorState.active=ev.target.value;renderLayoutEditor();});
+  overlay.querySelector("#layout-columns").addEventListener("change",ev=>{const cfg=layoutCurrentSettings();cfg.columns=Number(ev.target.value);layoutEditorState.draft.groups[group.id]=cfg;applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();});
+  overlay.querySelectorAll("[data-layout-span]").forEach(el=>el.addEventListener("change",ev=>{const cfg=layoutCurrentSettings();cfg.spans[ev.target.dataset.layoutSpan]=Number(ev.target.value);layoutEditorState.draft.groups[group.id]=cfg;applyLayoutSettingsToScreen(layoutEditorState.draft);}));
+  overlay.querySelectorAll("[data-layout-move]").forEach(el=>el.addEventListener("click",()=>moveLayoutItem(el.dataset.key,Number(el.dataset.layoutMove))));
+  overlay.querySelectorAll("[data-layout-action]").forEach(el=>el.addEventListener("click",()=>layoutEditorAction(el.dataset.layoutAction)));
+  overlay.querySelectorAll("[data-layout-item]").forEach(el=>{
+    el.addEventListener("dragstart",ev=>{layoutEditorState.dragKey=el.dataset.layoutItem;ev.dataTransfer?.setData("text/plain",layoutEditorState.dragKey);});
+    el.addEventListener("dragover",ev=>ev.preventDefault());
+    el.addEventListener("drop",ev=>{ev.preventDefault();const from=layoutEditorState.dragKey||ev.dataTransfer?.getData("text/plain");const to=el.dataset.layoutItem;if(from&&to&&from!==to)moveLayoutItem(from,to);});
+  });
+}
+function moveLayoutItem(key,target){
+  const group=LAYOUT_GROUPS.find(x=>x.id===layoutEditorState.active);if(!group)return;
+  const cfg=layoutCurrentSettings(),order=cfg.order.slice(),from=order.indexOf(key);
+  let to=typeof target==="number"?from+target:order.indexOf(target);
+  if(from<0||to<0||to>=order.length)return;
+  const moved=order.splice(from,1)[0];order.splice(to,0,moved);cfg.order=order;layoutEditorState.draft.groups[group.id]=cfg;
+  applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();
+}
+function layoutEditorAction(action){
+  const group=LAYOUT_GROUPS.find(x=>x.id===layoutEditorState.active);if(!group)return;
+  if(action==="close"){closeLayoutEditor(true);return;}
+  if(action==="reset-group"){delete layoutEditorState.draft.groups[group.id];applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();return;}
+  if(action==="reset-all"){layoutEditorState.draft=layoutBaseSettings();applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();return;}
+  if(action==="copy"){
+    const source=layoutEditorState.overlay.querySelector("#layout-copy-source")?.value||"";
+    if(!source){toast("اختر مجموعة لنسخ تخطيطها.");return;}
+    const copied=layoutEditorState.draft.groups[source]||{columns:LAYOUT_GROUPS.find(x=>x.id===source)?.columns||1,order:[],spans:{}};
+    layoutEditorState.draft.groups[group.id]=JSON.parse(JSON.stringify(copied));
+    applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();toast("تم نسخ إعدادات التخطيط إلى المجموعة المحددة.");
+  }
+  if(action==="save")saveLayoutEditor();
+}
+function closeLayoutEditor(discard){
+  if(!layoutEditorState)return;
+  const state=layoutEditorState;state.overlay.remove();layoutEditorState=null;
+  if(discard)applyLayoutSettingsToScreen(state.saved);
+}
+async function openLayoutEditor(){
+  if(!s.boot?.capabilities?.manage_app_ui){toast("محرر التخطيط متاح لمالك المكتبة فقط.");return;}
+  try{
+    const cfg=await call("GET","owner/app-settings");
+    s.ownerAppSettings=cfg;s.boot.layout_settings=cfg.layout_settings||layoutBaseSettings();
+    const saved=cfg.layout_settings||s.boot.layout_settings||layoutBaseSettings();
+    const overlay=document.createElement("div");overlay.className="layout-editor-overlay";document.body.appendChild(overlay);
+    layoutEditorState={overlay,saved:JSON.parse(JSON.stringify(saved)),draft:JSON.parse(JSON.stringify(saved)),active:"global.topActions",dragKey:""};
+    applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();
+  }catch(err){toast(errorText(err));}
+}
+async function saveLayoutEditor(){
+  if(!layoutEditorState)return;
+  const state=layoutEditorState,btn=state.overlay.querySelector('[data-layout-action="save"]');
+  if(btn){btn.disabled=true;btn.textContent="جارٍ الحفظ…";}
+  try{
+    const cfg=s.ownerAppSettings||{};
+    const ui={...(cfg.ui_settings||{}),home_counts:cfg.home_counts||s.boot?.home_counts||{}};
+    const payload={branding:cfg.branding||{},ui_settings:ui,footer:cfg.footer||{},promotions:cfg.promotions||[],featured_ids:cfg.featured_ids||[],layout_settings:state.draft};
+    const result=await call("PUT","owner/app-settings",{},payload);
+    if(!result?.saved)throw new Error("لم يؤكد الخادم حفظ التخطيط.");
+    s.ownerAppSettings={...cfg,layout_settings:state.draft};
+    s.boot.layout_settings=state.draft;
+    state.saved=JSON.parse(JSON.stringify(state.draft));
+    closeLayoutEditor(false);applyLay
