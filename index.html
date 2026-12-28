@@ -338,7 +338,11 @@ async function saveOwnerAppSettings(){
     const uiOk=persisted.ui_settings?.theme===ui_settings.theme&&sameArray(persisted.ui_settings?.visible_shortcuts,visible_shortcuts)&&sameArray(persisted.ui_settings?.home_sections,home_sections);
     const countsOk=Object.keys(home_counts).every(key=>Number(persisted.home_counts?.[key])===Number(home_counts[key]));
     const footerOk=persisted.footer?.text===footer.text&&persisted.footer?.url===footer.url;
-    if(!brandingOk||!uiOk||!countsOk||!footerOk)throw new Error("استقبل الخادم طلب الحفظ، لكن قراءة الإعدادات لم تطابق القيم الجديدة؛ لم أعتمد التغييرات محليًا.");
+    const featuredOk=sameArray(persisted.featured_ids,featured_ids);
+    const promotionIds=(cfg.promotions||[]).map(x=>String(x.id||""));
+    const savedPromotionIds=(persisted.promotions||[]).map(x=>String(x.id||""));
+    const promotionsOk=sameArray(savedPromotionIds,promotionIds);
+    if(!brandingOk||!uiOk||!countsOk||!footerOk||!featuredOk||!promotionsOk)throw new Error("استقبل الخادم طلب الحفظ، لكن قراءة الإعدادات لم تطابق القيم الجديدة؛ راجع العناصر المضافة والقيم غير المعتمدة.");
     s.ownerAppSettings=persisted;
     s.boot.layout_settings=persisted.layout_settings||layout_settings;
     s.boot.branding=persisted.branding||{};
