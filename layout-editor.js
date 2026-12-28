@@ -100,6 +100,10 @@ function layoutGroupItems(group,config){
   items.forEach(item=>{if(!ordered.includes(item))ordered.push(item);});
   return {info,items:ordered};
 }
+function layoutOptionalNumber(value,min,max){
+  if(value===null||value===undefined||value==="")return null;
+  const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):null;
+}
 function layoutGroupConfig(id,source){
   const group=LAYOUT_GROUPS.find(x=>x.id===id);
   const raw=source?.groups?.[id]||{};
@@ -108,38 +112,60 @@ function layoutGroupConfig(id,source){
   const keys=items.map(x=>x.key);
   const order=(Array.isArray(raw.order)?raw.order:[]).filter(x=>keys.includes(x));
   keys.forEach(key=>{if(!order.includes(key))order.push(key);});
-  return {columns:Math.max(1,Math.min(3,Number(raw.columns||group?.columns||1))),order,spans:raw.spans&&typeof raw.spans==="object"?{...raw.spans}:{}};
-}
-function applyLayoutSettingsToScreen(source){
+  const hidden=Array.isArray(raw.hidden)?raw.hidden.filter(key=>keys.includes(key)):[];
+  return {...raw,
+    columns:Math.max(1,Math.min(3,Number(raw.columns||group?.columns||1))),
+    order,
+    spans:raw.spans&&typeof raw.spans==="object"?{...raw.spans}:{},
+    hidden,
+    gap:layoutOptionalNumber(raw.gap,0,28),
+    fontSize:layoutOptionalNumber(raw.fontSize,11,22),
+    padding:layoutOptionalNumber(raw.padding,4,24),
+    radius:layoutOptionalNumber(raw.radius,4,28),
+    cardStyle:["default","plain","outlined","raised"].includes(raw.cardStyle)?raw.cardStyle:"default",
+    align:["start","center","end"].includes(raw.align)?raw.align:"start",
+    backgroundColor:/^#[0-9a-f]{6}$/i.test(raw.backgroundColor||"")?raw.backgroundColor:"",
+    textColor:/^#[0-9a-f]{6}$/i.test(raw.textColor||"")?raw.textColor:""
+  };
+}function applyLayoutSettingsToScreen(source){
   const settings=source||layoutSavedSettings();
   if(!settings||!settings.groups)return;
   for(const group of LAYOUT_GROUPS){
     const info=layoutGroupInfo(group.id);
     if(!info.container||!info.nodes.length)continue;
-    const config=settings.groups[group.id]||{};
+    const config=layoutGroupConfig(group.id,settings);
     const base=layoutOriginalOrders.get(info.container)||info.nodes.slice();
     if(!layoutOriginalOrders.has(info.container))layoutOriginalOrders.set(info.container,base);
-    const order=Array.isArray(config.order)?config.order:[];
     const map=new Map(base.map((node,i)=>[layoutNodeKey(node,i),node]));
-    const arranged=order.map(key=>map.get(key)).filter(Boolean);
+    const arranged=config.order.map(key=>map.get(key)).filter(Boolean);
     base.forEach(node=>{if(!arranged.includes(node))arranged.push(node);});
     arranged.forEach(node=>info.container.appendChild(node));
     const columns=Math.max(1,Math.min(3,Number(config.columns||group.columns||1)));
     info.container.style.display="grid";
     info.container.style.gridTemplateColumns="repeat("+columns+",minmax(0,1fr))";
     info.container.style.alignItems="stretch";
+    info.container.style.gap=config.gap===null?"":config.gap+"px";
     if(group.id==="library.filters"||group.id==="search.filters"){
       info.container.querySelectorAll(":scope > button").forEach(node=>node.style.gridColumn="1 / -1");
       info.container.querySelectorAll(":scope > .filters2").forEach(node=>{node.style.display="grid";node.style.gridTemplateColumns="repeat("+Math.min(2,columns)+",minmax(0,1fr))";});
     }
+    const hidden=new Set(config.hidden||[]);
     arranged.forEach((node,i)=>{
       const key=layoutNodeKey(node,i),span=Math.max(1,Math.min(columns,Number(config.spans?.[key]||1)));
       node.style.gridColumn=span>1?"span "+span:"";
       node.style.minWidth="0";
+      node.style.display=hidden.has(key)?"none":"";
+      node.style.fontSize=config.fontSize===null?"":config.fontSize+"px";
+      node.style.padding=config.padding===null?"":config.padding+"px";
+      node.style.borderRadius=config.radius===null?"":config.radius+"px";
+      node.style.backgroundColor=config.backgroundColor||"";
+      node.style.color=config.textColor||"";
+      node.style.textAlign=config.align==="start"?"":config.align;
+      node.style.boxShadow=config.cardStyle==="raised"?"0 6px 18px rgba(8,35,65,.14)":config.cardStyle==="plain"||config.cardStyle==="outlined"?"none":"";
+      node.style.border=config.cardStyle==="outlined"?"1px solid var(--line,#d5e6f6)":"";
     });
   }
-}
-function layoutCurrentSettings(){
+}function layoutCurrentSettings(){
   const source=layoutEditorState?.draft||layoutSavedSettings();
   const groups=source.groups&&typeof source.groups==="object"?source.groups:{};
   const id=layoutEditorState.active;
@@ -151,14 +177,43 @@ function renderLayoutEditor(){
   if(!layoutEditorState?.overlay)return;
   const overlay=layoutEditorState.overlay,group=LAYOUT_GROUPS.find(x=>x.id===layoutEditorState.active)||LAYOUT_GROUPS[0];
   const config=layoutCurrentSettings(),data=layoutGroupItems(group,config),items=data.items;
-  const options=LAYOUT_GROUPS.map(x=>'<option value="'+e(x.id)+'" '+(x.id===group.id?'selected':'')+'>'+e(x.page+' — '+x.title)+'</option>').join('');
+  const allowed=(layoutEditorState.allowedGroups||[group.id]).map(id=>LAYOUT_GROUPS.find(x=>x.id===id)).filter(Boolean);
+  const options=allowed.map(x=>'<option value="'+e(x.id)+'" '+(x.id===group.id?'selected':'')+'>'+e(x.page+' — '+x.title)+'</option>').join('');
   const copyOptions=LAYOUT_GROUPS.filter(x=>x.id!==group.id).map(x=>'<option value="'+e(x.id)+'">'+e(x.page+' — '+x.title)+'</option>').join('');
-  const rows=items.map((item,i)=>'<div class="layout-editor-item" draggable="true" data-layout-item="'+e(item.key)+'"><span class="layout-editor-grip" aria-hidden="true">⠿</span><span class="layout-editor-item-label">'+e(item.label)+'</span><label class="layout-editor-span">العرض<select data-layout-span="'+e(item.key)+'">'+[1,2,3].map(n=>'<option value="'+n+'" '+(Number(config.spans?.[item.key]||1)===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><span class="layout-editor-move"><button type="button" data-layout-move="-1" data-key="'+e(item.key)+'" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-layout-move="1" data-key="'+e(item.key)+'" '+(i===items.length-1?'disabled':'')+'>↓</button></span></div>').join('');
-  const note=data.info.nodes.length?'التعديلات تظهر مباشرة على هذه الصفحة.':'يمكن تعديل الأعمدة والنسق العام هنا؛ افتح الصفحة المقابلة لمعاينة ترتيب عناصرها الفعلية.';
-  overlay.innerHTML='<div class="layout-editor-panel" role="dialog" aria-modal="true" aria-label="تنسيق جميع الصفحات"><div class="layout-editor-head"><div><h2>تنسيق جميع الصفحات</h2><p>تغيير الأعمدة والعرض والترتيب دون تغيير وظائف الأزرار أو معرفاتها.</p></div><button type="button" class="layout-editor-close" data-layout-action="close">×</button></div><div class="layout-editor-controls"><label>الصفحة والمجموعة<select id="layout-group-select">'+options+'</select></label><label>عدد الأعمدة<select id="layout-columns">'+[1,2,3].map(n=>'<option value="'+n+'" '+(config.columns===n?'selected':'')+'>'+n+' أعمدة</option>').join('')+'</select></label></div><div class="layout-preview-heading"><b>معاينة العناصر</b><span>'+e(note)+'</span></div><div class="layout-editor-preview" style="grid-template-columns:repeat('+config.columns+',minmax(0,1fr))">'+(rows||'<p class="muted">لا توجد عناصر في هذه المجموعة بعد.</p>')+'</div><div class="layout-editor-footer"><label>نسخ تخطيط من مجموعة أخرى<select id="layout-copy-source"><option value="">اختر مجموعة</option>'+copyOptions+'</select></label><div class="layout-editor-buttons"><button type="button" class="btn soft" data-layout-action="copy">نسخ التخطيط</button><button type="button" class="btn soft" data-layout-action="reset-group">استعادة المجموعة</button><button type="button" class="btn danger" data-layout-action="reset-all">استعادة التصميم الافتراضي</button><button type="button" class="btn primary" data-layout-action="save">حفظ التخطيط</button></div></div></div>';
+  const hidden=new Set(config.hidden||[]);
+  const rows=items.map((item,i)=>{
+    const isHidden=hidden.has(item.key);
+    return '<div class="layout-editor-item '+(isHidden?'is-hidden':'')+'" draggable="true" data-layout-item="'+e(item.key)+'"><span class="layout-editor-grip" aria-hidden="true">⠿</span><span class="layout-editor-item-label">'+e(item.label)+(isHidden?' — مخفي':'')+'</span><label class="layout-editor-span">العرض<select data-layout-span="'+e(item.key)+'">'+[1,2,3].map(n=>'<option value="'+n+'" '+(Number(config.spans?.[item.key]||1)===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><button type="button" class="layout-editor-toggle" data-layout-visibility="'+e(item.key)+'">'+(isHidden?'إظهار':'إخفاء')+'</button><span class="layout-editor-move"><button type="button" data-layout-move="-1" data-key="'+e(item.key)+'" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-layout-move="1" data-key="'+e(item.key)+'" '+(i===items.length-1?'disabled':'')+'>↓</button></span></div>';
+  }).join('');
+  const selectOptions=(value,values)=>values.map(v=>'<option value="'+v[0]+'" '+(String(value??'')===String(v[0])?'selected':'')+'>'+v[1]+'</option>').join('');
+  const note=data.info.nodes.length?'تظهر المعاينة على القائمة الحالية، وتُحفظ إعداداتها مستقلة عن بقية القوائم.':'يمكن ضبط خصائص المجموعة الآن، وستظهر على عناصرها عند فتح الصفحة المقابلة.';
+  overlay.innerHTML='<div class="layout-editor-panel" role="dialog" aria-modal="true" aria-label="تنسيق القائمة"><div class="layout-editor-head"><div><h2>تنسيق القائمة</h2><p>تحكم في ترتيب العناصر وظهورها وحجمها ومظهرها، دون تغيير وظائفها.</p></div><button type="button" class="layout-editor-close" data-layout-action="close">×</button></div><div class="layout-editor-controls"><label>القائمة الحالية<select id="layout-group-select">'+options+'</select></label><label>عدد الأعمدة<select data-layout-setting="columns">'+selectOptions(config.columns,[[1,"عمود واحد"],[2,"عمودان"],[3,"ثلاثة أعمدة"]])+'</select></label></div><div class="layout-editor-appearance"><label>المسافة بين العناصر<select data-layout-setting="gap">'+selectOptions(config.gap,[["","افتراضي"],[0,"بلا مسافة"],[6,"6 بكسل"],[10,"10 بكسل"],[14,"14 بكسل"],[18,"18 بكسل"],[22,"22 بكسل"],[28,"28 بكسل"]])+'</select></label><label>حجم النص<select data-layout-setting="fontSize">'+selectOptions(config.fontSize,[["","افتراضي"],[11,"صغير جدًا"],[12,"صغير"],[14,"متوسط"],[16,"كبير"],[18,"كبير جدًا"],[20,"ضخم"],[22,"أكبر"]])+'</select></label><label>المسافة الداخلية<select data-layout-setting="padding">'+selectOptions(config.padding,[["","افتراضي"],[4,"ضيقة"],[8,"صغيرة"],[12,"متوسطة"],[16,"واسعة"],[20,"أوسع"],[24,"واسعة جدًا"]])+'</select></label><label>استدارة الحواف<select data-layout-setting="radius">'+selectOptions(config.radius,[["","افتراضي"],[4,"4 بكسل"],[8,"8 بكسل"],[12,"12 بكسل"],[16,"16 بكسل"],[20,"20 بكسل"],[24,"24 بكسل"],[28,"28 بكسل"]])+'</select></label><label>نمط البطاقات<select data-layout-setting="cardStyle">'+selectOptions(config.cardStyle,[["default","الافتراضي"],["plain","بسيط"],["outlined","بحدود"],["raised","بارز بظل"]])+'</select></label><label>محاذاة النص<select data-layout-setting="align">'+selectOptions(config.align,[["start","افتراضي"],["center","وسط"],["end","نهاية"]])+'</select></label><label>لون الخلفية<div class="layout-editor-color"><input type="color" data-layout-color="backgroundColor" value="'+e(config.backgroundColor||"#ffffff")+'"><button type="button" data-layout-clear-color="backgroundColor">إلغاء</button></div></label><label>لون النص<div class="layout-editor-color"><input type="color" data-layout-color="textColor" value="'+e(config.textColor||"#17324d")+'"><button type="button" data-layout-clear-color="textColor">إلغاء</button></div></label></div><div class="layout-preview-heading"><b>عناصر القائمة</b><span>'+e(note)+'</span></div><div class="layout-editor-preview" style="grid-template-columns:repeat('+config.columns+',minmax(0,1fr));gap:'+(config.gap===null?8:config.gap)+'px">'+(rows||'<p class="muted">لا توجد عناصر في هذه المجموعة بعد.</p>')+'</div><div class="layout-editor-footer"><label>نسخ تخطيط من مجموعة أخرى<select id="layout-copy-source"><option value="">اختر مجموعة</option>'+copyOptions+'</select></label><div class="layout-editor-buttons"><button type="button" class="btn soft" data-layout-action="copy">نسخ التخطيط</button><button type="button" class="btn soft" data-layout-action="reset-group">استعادة القائمة</button><button type="button" class="btn danger" data-layout-action="reset-all">استعادة التصميم الافتراضي</button><button type="button" class="btn primary" data-layout-action="save">حفظ التنسيق</button></div></div></div>';
   overlay.querySelector("#layout-group-select").addEventListener("change",ev=>{layoutEditorState.active=ev.target.value;renderLayoutEditor();});
-  overlay.querySelector("#layout-columns").addEventListener("change",ev=>{const cfg=layoutCurrentSettings();cfg.columns=Number(ev.target.value);layoutEditorState.draft.groups[group.id]=cfg;applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();});
-  overlay.querySelectorAll("[data-layout-span]").forEach(el=>el.addEventListener("change",ev=>{const cfg=layoutCurrentSettings();cfg.spans[ev.target.dataset.layoutSpan]=Number(ev.target.value);layoutEditorState.draft.groups[group.id]=cfg;applyLayoutSettingsToScreen(layoutEditorState.draft);}));
+  overlay.querySelectorAll("[data-layout-setting]").forEach(el=>el.addEventListener("change",ev=>{
+    const field=ev.target.dataset.layoutSetting,cfg=layoutCurrentSettings(),raw=ev.target.value;
+    const numeric=["columns","gap","fontSize","padding","radius"].includes(field);
+    cfg[field]=raw===""?null:numeric?Number(raw):raw;
+    layoutEditorState.draft.groups[group.id]=cfg;
+    applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();
+  }));
+  overlay.querySelectorAll("[data-layout-color]").forEach(el=>el.addEventListener("change",ev=>{
+    const cfg=layoutCurrentSettings();cfg[ev.target.dataset.layoutColor]=ev.target.value;
+    layoutEditorState.draft.groups[group.id]=cfg;applyLayoutSettingsToScreen(layoutEditorState.draft);
+  }));
+  overlay.querySelectorAll("[data-layout-clear-color]").forEach(el=>el.addEventListener("click",()=>{
+    const cfg=layoutCurrentSettings();cfg[el.dataset.layoutClearColor]="";
+    layoutEditorState.draft.groups[group.id]=cfg;applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();
+  }));
+  overlay.querySelectorAll("[data-layout-span]").forEach(el=>el.addEventListener("change",ev=>{
+    const cfg=layoutCurrentSettings();cfg.spans[ev.target.dataset.layoutSpan]=Number(ev.target.value);
+    layoutEditorState.draft.groups[group.id]=cfg;applyLayoutSettingsToScreen(layoutEditorState.draft);
+  }));
+  overlay.querySelectorAll("[data-layout-visibility]").forEach(el=>el.addEventListener("click",()=>{
+    const cfg=layoutCurrentSettings(),key=el.dataset.layoutVisibility,hidden=new Set(cfg.hidden||[]);
+    if(hidden.has(key))hidden.delete(key);else hidden.add(key);
+    cfg.hidden=Array.from(hidden);layoutEditorState.draft.groups[group.id]=cfg;
+    applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();
+  }));
   overlay.querySelectorAll("[data-layout-move]").forEach(el=>el.addEventListener("click",()=>moveLayoutItem(el.dataset.key,Number(el.dataset.layoutMove))));
   overlay.querySelectorAll("[data-layout-action]").forEach(el=>el.addEventListener("click",()=>layoutEditorAction(el.dataset.layoutAction)));
   overlay.querySelectorAll("[data-layout-item]").forEach(el=>{
@@ -166,8 +221,7 @@ function renderLayoutEditor(){
     el.addEventListener("dragover",ev=>ev.preventDefault());
     el.addEventListener("drop",ev=>{ev.preventDefault();const from=layoutEditorState.dragKey||ev.dataTransfer?.getData("text/plain");const to=el.dataset.layoutItem;if(from&&to&&from!==to)moveLayoutItem(from,to);});
   });
-}
-function moveLayoutItem(key,target){
+}function moveLayoutItem(key,target){
   const group=LAYOUT_GROUPS.find(x=>x.id===layoutEditorState.active);if(!group)return;
   const cfg=layoutCurrentSettings(),order=cfg.order.slice(),from=order.indexOf(key);
   let to=typeof target==="number"?from+target:order.indexOf(target);
@@ -194,18 +248,19 @@ function closeLayoutEditor(discard){
   const state=layoutEditorState;state.overlay.remove();layoutEditorState=null;
   if(discard)applyLayoutSettingsToScreen(state.saved);
 }
-async function openLayoutEditor(){
-  if(!s.boot?.capabilities?.manage_app_ui){toast("محرر التخطيط متاح لمالك المكتبة فقط.");return;}
+async function openLayoutEditor(groupIds){
+  if(!s.boot?.capabilities?.manage_app_ui){toast("محرر التنسيق متاح لمالك المكتبة فقط.");return;}
+  const allowed=(Array.isArray(groupIds)?groupIds:[]).filter(id=>LAYOUT_GROUPS.some(x=>x.id===id));
+  if(!allowed.length){toast("لا توجد قائمة قابلة للتنسيق في هذه الصفحة.");return;}
   try{
     const cfg=await call("GET","owner/app-settings");
     s.ownerAppSettings=cfg;s.boot.layout_settings=cfg.layout_settings||layoutBaseSettings();
     const saved=cfg.layout_settings||s.boot.layout_settings||layoutBaseSettings();
     const overlay=document.createElement("div");overlay.className="layout-editor-overlay";document.body.appendChild(overlay);
-    layoutEditorState={overlay,saved:JSON.parse(JSON.stringify(saved)),draft:JSON.parse(JSON.stringify(saved)),active:"global.topActions",dragKey:""};
+    layoutEditorState={overlay,saved:JSON.parse(JSON.stringify(saved)),draft:JSON.parse(JSON.stringify(saved)),active:allowed[0],allowedGroups:allowed,dragKey:""};
     applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();
   }catch(err){toast(errorText(err));}
-}
-async function saveLayoutEditor(){
+}async function saveLayoutEditor(){
   if(!layoutEditorState)return;
   const state=layoutEditorState,btn=state.overlay.querySelector('[data-layout-action="save"]');
   if(btn){btn.disabled=true;btn.textContent="جارٍ الحفظ…";}
@@ -223,12 +278,45 @@ async function saveLayoutEditor(){
 }
 
 
-document.addEventListener("click",function(ev){
-  const button=ev.target.closest('[data-a="open-layout-editor"]');
-  if(!button)return;
-  ev.preventDefault();
-  ev.stopImmediatePropagation();
-  openLayoutEditor();
-},true);
+
+function layoutPageGroupIds(title){
+  if(!s.boot?.capabilities?.manage_app_ui||s.view==="owner"||s.view==="loading"||s.view==="welcome")return [];
+  const common=["global.topActions","global.bottomNav"];
+  let page=[];
+  if(s.view==="home")page=["home.shortcuts","home.latest"];
+  else if(s.view==="library")page=["library.entries"];
+  else if(s.view==="academic")page=["library.filters","library.categories"];
+  else if(s.view==="search")page=["search.filters","search.results"];
+  else if(s.view==="list"){
+    const name=String(title||s.title||"");
+    if(name==="نتائج البحث")page=["search.results"];
+    else if(name==="المفضلة")page=["favorites.items"];
+    else if(name==="ملفاتي الأخيرة")page=["recent.items"];
+    else page=["library.results"];
+  }else if(s.view==="detail")page=["content.actions","content.attachments"];
+  else if(s.view==="themes")page=["appearance.options","appearance.themes"];
+  else if(s.view==="help")page=["help.sections"];
+  return page.concat(common).filter(id=>LAYOUT_GROUPS.some(x=>x.id===id));
+}
+function attachPageButton(title){
+  const shell=app.querySelector(".page-shell");
+  if(!shell)return;
+  const old=shell.querySelector(".layout-page-tools");
+  const groups=layoutPageGroupIds(title);
+  if(!groups.length){old?.remove();return;}
+  if(old)return;
+  const tools=document.createElement("div");tools.className="layout-page-tools";
+  const button=document.createElement("button");button.type="button";button.className="layout-page-format-btn";
+  button.textContent="تنسيق القائمة";button.setAttribute("aria-label","تنسيق القائمة الحالية");
+  button.addEventListener("click",()=>openLayoutEditor(groups));
+  tools.appendChild(button);
+  const back=shell.querySelector(".page-back");
+  if(back)back.insertAdjacentElement("afterend",tools);else shell.insertBefore(tools,shell.firstChild);
+}
+window.SCMLayoutEditorOnScreen=function(title){
+  applyLayoutSettingsToScreen();
+  attachPageButton(title);
+};
+
 
 };
