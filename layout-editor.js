@@ -43,4 +43,46 @@ function layoutNodeLabel(node,index){
   if(node.matches(".field"))return node.querySelector("label")?.textContent?.trim()||("حقل "+(index+1));
   if(node.matches(".filters2"))return Array.from(node.querySelectorAll("label")).map(x=>x.textContent.trim()).join(" / ")||"مجموعة حقول";
   if(node.matches(".card"))return node.querySelector("h3")?.textContent?.trim()||("محتوى "+(index+1));
-  return (node.querySelector("strong")?.textContent||n
+  return (node.querySelector("strong")?.textContent||node.querySelector("h3,h4")?.textContent||node.textContent||"عنصر "+(index+1)).trim().replace(/\s+/g," ").slice(0,90);
+}
+function layoutSectionContainer(kind){
+  const id=kind==="owner.sections"?"layout-owner-sections":"layout-help-sections";
+  let container=app.querySelector("#"+id);
+  if(container)return container;
+  const nodes=Array.from(app.querySelectorAll(":scope > .section"));
+  if(!nodes.length)return null;
+  container=document.createElement("div");container.id=id;container.className="layout-sections";
+  app.insertBefore(container,nodes[0]);nodes.forEach(node=>container.appendChild(node));
+  return container;
+}
+function layoutGroupInfo(id){
+  let container=null,nodes=[];
+  const sections=Array.from(app.querySelectorAll(".section"));
+  if(id==="global.topActions"){container=app.querySelector(".top-actions");nodes=container?Array.from(container.children).filter(x=>x.classList.contains("top-action")):[];}
+  else if(id==="global.bottomNav"){container=app.querySelector(".navbar");nodes=container?Array.from(container.children).filter(x=>x.tagName==="BUTTON"):[];}
+  else if(id==="home.shortcuts"&&s.view==="home"){container=sections[1]?.querySelector(".grid");nodes=container?Array.from(container.children).filter(x=>x.classList.contains("entry")):[];}
+  else if(id==="home.latest"&&s.view==="home"){container=sections[sections.length-1]?.querySelector(".list");nodes=container?Array.from(container.children):[];}
+  else if(id==="library.entries"&&s.view==="library"){container=sections[0]?.querySelector(".grid");nodes=container?Array.from(container.children).filter(x=>x.classList.contains("entry")):[];}
+  else if(id==="library.filters"&&s.view==="academic"){container=app.querySelector(".filterbox");nodes=container?Array.from(container.children).filter(x=>x.matches(".field,.filters2")):[];}
+  else if(id==="library.categories"&&s.view==="academic"){container=app.querySelector("#category-area .category-grid");nodes=container?Array.from(container.children):[];}
+  else if(id==="library.results"&&s.view==="list"&&!["نتائج البحث","المفضلة","ملفاتي الأخيرة"].includes(s.title)){container=app.querySelector(".section .list");nodes=container?Array.from(container.children):[];}
+  else if(id==="search.filters"&&s.view==="search"){container=app.querySelector(".filterbox");nodes=container?Array.from(container.children).filter(x=>x.matches(".field,.filters2")):[];}
+  else if(id==="search.results"&&s.view==="search"){container=app.querySelector("#live-search-results .list");nodes=container?Array.from(container.children):[];}
+  else if(id==="search.results"&&s.view==="list"&&s.title==="نتائج البحث"){container=app.querySelector(".section .list");nodes=container?Array.from(container.children):[];}
+  else if(id==="favorites.items"&&s.view==="list"&&s.title==="المفضلة"){container=app.querySelector(".section .list");nodes=container?Array.from(container.children):[];}
+  else if(id==="recent.items"&&s.view==="list"&&s.title==="ملفاتي الأخيرة"){container=app.querySelector(".section .list");nodes=container?Array.from(container.children):[];}
+  else if(id==="content.actions"&&s.view==="detail"){container=app.querySelector(".detail .share-row");nodes=container?Array.from(container.children).filter(x=>x.tagName==="BUTTON"):[];}
+  else if(id==="content.attachments"&&s.view==="detail"){container=app.querySelector("#content-attachments");nodes=container?Array.from(container.children).filter(x=>x.matches(".attachment,button")):[];}
+  else if(id==="appearance.options"&&s.view==="themes"){container=app.querySelector(".form-grid");nodes=container?Array.from(container.children).filter(x=>x.classList.contains("form-field")):[];}
+  else if(id==="appearance.themes"&&s.view==="themes"){container=app.querySelector(".theme-grid");nodes=container?Array.from(container.children):[];}
+  else if(id==="help.sections"&&s.view==="help"){container=layoutSectionContainer(id);nodes=container?Array.from(container.children):[];}
+  else if(id==="owner.sections"&&s.view==="owner"){container=layoutSectionContainer(id);nodes=container?Array.from(container.children):[];}
+  return {container,nodes};
+}
+function layoutSamples(group){
+  if(group.id==="home.latest"||group.id==="library.results"||group.id==="search.results"||group.id==="favorites.items"||group.id==="recent.items"){
+    let source=group.id==="favorites.items"?s.favorites:group.id==="recent.items"?s.recent:(s.ownerSelectable?.length?s.ownerSelectable:s.latest);
+    return (source||[]).slice(0,12).map((x,i)=>({key:String(x.id||("content-"+i)),label:String(x.title||x.course_title||("محتوى "+(i+1)))}));
+  }
+  if(group.id==="library.categories")return (cats||[]).map(x=>({key:String(x[0]),label:String(x[1])}));
+  if(group.id==="appearance.themes")return enabledThemes().map(x=>({key:"theme-choose:"+layoutSlug(x.id),label:Stri
