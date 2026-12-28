@@ -215,4 +215,15 @@ async function saveLayoutEditor(){
     s.ownerAppSettings={...cfg,layout_settings:state.draft};
     s.boot.layout_settings=state.draft;
     state.saved=JSON.parse(JSON.stringify(state.draft));
-    closeLayoutEditor(false);applyLay
+    closeLayoutEditor(false);applyLayoutSettingsToScreen(state.saved);toast("تم حفظ تخطيط الواجهة لجميع المستخدمين.");
+  }catch(err){if(btn){btn.disabled=false;btn.textContent="حفظ التخطيط";}toast(errorText(err));}
+}
+
+
+document.addEventListener("click",function(ev){
+  const button=ev.target.closest('[data-a="open-layout-editor"]');
+  if(!button)return;
+  ev.preventDefault();
+  ev.stopImmediatePropagation();
+  openLayoutEditor();
+},true);
