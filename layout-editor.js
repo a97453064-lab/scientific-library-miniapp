@@ -140,10 +140,12 @@ function layoutGroupConfig(id,source){
     backgroundColor:/^#[0-9a-f]{6}$/i.test(raw.backgroundColor||"")?raw.backgroundColor:"",
     textColor:/^#[0-9a-f]{6}$/i.test(raw.textColor||"")?raw.textColor:""
   };
-}function applyLayoutSettingsToScreen(source){
+}function applyLayoutSettingsToScreen(source,groupIds){
   const settings=source||layoutSavedSettings();
   if(!settings||!settings.groups)return;
+  const allowed=Array.isArray(groupIds)?new Set(groupIds):null;
   for(const group of LAYOUT_GROUPS){
+    if(allowed&&!allowed.has(group.id))continue;
     const info=layoutGroupInfo(group.id);
     if(!info.container||!info.nodes.length)continue;
     const config=layoutGroupConfig(group.id,settings);
@@ -228,7 +230,6 @@ function renderLayoutEditor(){
     applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();
   }));
   overlay.querySelectorAll("[data-layout-move]").forEach(el=>el.addEventListener("click",()=>moveLayoutItem(el.dataset.key,Number(el.dataset.layoutMove))));
-  overlay.querySelectorAll("[data-layout-action]").forEach(el=>el.addEventListener("click",()=>layoutEditorAction(el.dataset.layoutAction)));
   overlay.querySelectorAll("[data-layout-item]").forEach(el=>{
     el.addEventListener("dragstart",ev=>{layoutEditorState.dragKey=el.dataset.layoutItem;ev.dataTransfer?.setData("text/plain",layoutEditorState.dragKey);});
     el.addEventListener("dragover",ev=>ev.preventDefault());
@@ -243,8 +244,8 @@ function renderLayoutEditor(){
   applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();
 }
 function layoutEditorAction(action){
-  const group=LAYOUT_GROUPS.find(x=>x.id===layoutEditorState.active);if(!group)return;
   if(action==="close"){closeLayoutEditor(true);return;}
+  const group=LAYOUT_GROUPS.find(x=>x.id===layoutEditorState.active);if(!group)return;
   if(action==="reset-group"){delete layoutEditorState.draft.groups[group.id];applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();return;}
   if(action==="reset-all"){layoutEditorState.draft=layoutBaseSettings();applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();return;}
   if(action==="copy"){
@@ -258,8 +259,13 @@ function layoutEditorAction(action){
 }
 function closeLayoutEditor(discard){
   if(!layoutEditorState)return;
-  const state=layoutEditorState;state.overlay.remove();layoutEditorState=null;
-  if(discard)applyLayoutSettingsToScreen(state.saved);
+  const state=layoutEditorState;layoutEditorState=null;
+  if(state.escapeHandler)document.removeEventListener("keydown",state.escapeHandler);
+  state.overlay?.remove();
+  if(discard){
+    const restore=()=>{try{applyLayoutSettingsToScreen(state.saved,state.allowedGroups);}catch(err){console.warn("تعذر استعادة تنسيق الصفحة بعد إغلاق المحرر",err);}};
+    if(typeof window.requestAnimationFrame==="function")window.requestAnimationFrame(restore);else restore();
+  }
 }
 async function openLayoutEditor(groupIds){
   if(!s.boot?.capabilities?.manage_app_ui){toast("محرر التنسيق متاح لمالك المكتبة فقط.");return;}
@@ -270,8 +276,19 @@ async function openLayoutEditor(groupIds){
     s.ownerAppSettings=cfg;s.boot.layout_settings=cfg.layout_settings||layoutBaseSettings();
     const saved=cfg.layout_settings||s.boot.layout_settings||layoutBaseSettings();
     const overlay=document.createElement("div");overlay.className="layout-editor-overlay";document.body.appendChild(overlay);
-    layoutEditorState={overlay,saved:JSON.parse(JSON.stringify(saved)),draft:JSON.parse(JSON.stringify(saved)),active:allowed[0],allowedGroups:allowed,dragKey:""};
-    applyLayoutSettingsToScreen(layoutEditorState.draft);renderLayoutEditor();
+    layoutEditorState={overlay,saved:JSON.parse(JSON.stringify(saved)),draft:JSON.parse(JSON.stringify(saved)),active:allowed[0],allowedGroups:allowed,dragKey:"",escapeHandler:null};
+    overlay.addEventListener("click",ev=>{
+      const actionNode=ev.target?.closest?.("[data-layout-action]");
+      if(actionNode&&overlay.contains(actionNode)){
+        ev.preventDefault();ev.stopPropagation();
+        layoutEditorAction(actionNode.dataset.layoutAction);return;
+      }
+      if(ev.target===overlay)closeLayoutEditor(true);
+    });
+    const escapeHandler=ev=>{if(ev.key==="Escape"&&layoutEditorState?.overlay===overlay){ev.preventDefault();closeLayoutEditor(true);}};
+    layoutEditorState.escapeHandler=escapeHandler;
+    document.addEventListener("keydown",escapeHandler);
+    applyLayoutSettingsToScreen(layoutEditorState.draft,allowed);renderLayoutEditor();
   }catch(err){toast(errorText(err));}
 }async function saveLayoutEditor(){
   if(!layoutEditorState)return;
