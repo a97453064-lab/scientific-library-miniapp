@@ -26,7 +26,8 @@
 .layout-editor-buttons button{min-height:40px;font-size:11px}
 .content-attachments{display:grid;gap:8px}
 @media(max-width:480px){.layout-editor-panel{padding:13px}.layout-editor-controls{grid-template-columns:1fr}.layout-editor-preview{max-height:34vh}.layout-editor-item{flex-wrap:wrap}.layout-editor-item-label{flex-basis:45%}.layout-editor-span{min-width:70px}}
-</style><style id="scm-owner-mobile-layout-fix">
+
+
 .owner-dashboard-page{width:100%;max-width:100%;min-width:0;overflow-x:clip}
 .owner-dashboard-page,.owner-dashboard-page *{min-width:0}
 .owner-dashboard-page .section{width:100%;max-width:100%;padding-left:clamp(10px,3.2vw,18px);padding-right:clamp(10px,3.2vw,18px)}
@@ -76,3 +77,15 @@
  .layout-editor-preview{grid-template-columns:minmax(0,1fr)}
  .layout-editor-buttons{grid-template-columns:minmax(0,1fr)}
 }
+.layout-page-tools{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 12px;min-width:0}
+.layout-page-format-btn{display:inline-flex;align-items:center;justify-content:center;min-height:35px;padding:7px 13px;border:1px solid var(--line,#d5e6f6);border-radius:999px;background:var(--paper,#fff);color:var(--blue,#07549a);font-size:11px;font-weight:750;box-shadow:0 3px 10px rgba(7,84,154,.08)}
+.layout-editor-appearance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.layout-editor-appearance>label{display:grid;gap:5px;min-width:0;color:var(--muted,#687f96);font-size:10px}
+.layout-editor-appearance select{width:100%;min-width:0;padding:8px 7px;border:1px solid var(--line,#d5e6f6);border-radius:10px;background:var(--bg,#edf5fc);color:var(--ink,#17324d);font:inherit}
+.layout-editor-color{display:flex;align-items:center;gap:5px;min-width:0}
+.layout-editor-color input{width:36px;height:32px;min-width:36px;padding:2px;border:1px solid var(--line,#d5e6f6);border-radius:8px;background:var(--paper,#fff)}
+.layout-editor-color button,.layout-editor-toggle{min-height:29px;padding:5px 8px;border:1px solid var(--line,#d5e6f6);border-radius:8px;background:var(--paper,#fff);color:var(--blue,#07549a);font-size:10px;white-space:nowrap}
+.layout-editor-item.is-hidden{opacity:.58;border-style:dashed}
+.layout-editor-toggle{font-weight:700}
+@media(max-width:600px){.layout-editor-appearance{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.layout-page-tools{margin-bottom:9px}.layout-page-format-btn{min-height:33px;padding:6px 11px}}
+@media(max-width:380px){.layout-editor-appearance{grid-template-columns:minmax(0,1fr)}}
