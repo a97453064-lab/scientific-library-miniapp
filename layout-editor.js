@@ -85,4 +85,71 @@ function layoutSamples(group){
     return (source||[]).slice(0,12).map((x,i)=>({key:String(x.id||("content-"+i)),label:String(x.title||x.course_title||("محتوى "+(i+1)))}));
   }
   if(group.id==="library.categories")return (cats||[]).map(x=>({key:String(x[0]),label:String(x[1])}));
-  if(group.id==="appearance.themes")return enabledThemes().map(x=>({key:"theme-choose:"+layoutSlug(x.id),label:Stri
+  if(group.id==="appearance.themes")return enabledThemes().map(x=>({key:"theme-choose:"+layoutSlug(x.id),label:String(x.name)}));
+  return (group.samples||[]).map(x=>({key:x[0],label:x[1]}));
+}
+function layoutGroupItems(group,config){
+  const info=layoutGroupInfo(group.id);
+  let items=info.nodes.length?info.nodes.map((node,i)=>({key:layoutNodeKey(node,i),label:layoutNodeLabel(node,i),node})):layoutSamples(group);
+  const order=Array.isArray(config.order)?config.order:[];
+  const map=new Map(items.map(x=>[x.key,x]));
+  const ordered=order.map(key=>map.get(key)).filter(Boolean);
+  items.forEach(item=>{if(!ordered.includes(item))ordered.push(item);});
+  return {info,items:ordered};
+}
+function layoutGroupConfig(id,source){
+  const group=LAYOUT_GROUPS.find(x=>x.id===id);
+  const raw=source?.groups?.[id]||{};
+  const info=layoutGroupInfo(id);
+  const items=info.nodes.length?info.nodes.map((node,i)=>({key:layoutNodeKey(node,i)})):layoutSamples(group||{id,samples:[]});
+  const keys=items.map(x=>x.key);
+  const order=(Array.isArray(raw.order)?raw.order:[]).filter(x=>keys.includes(x));
+  keys.forEach(key=>{if(!order.includes(key))order.push(key);});
+  return {columns:Math.max(1,Math.min(3,Number(raw.columns||group?.columns||1))),order,spans:raw.spans&&typeof raw.spans==="object"?{...raw.spans}:{}};
+}
+function applyLayoutSettingsToScreen(source){
+  const settings=source||layoutSavedSettings();
+  if(!settings||!settings.groups)return;
+  for(const group of LAYOUT_GROUPS){
+    const info=layoutGroupInfo(group.id);
+    if(!info.container||!info.nodes.length)continue;
+    const config=settings.groups[group.id]||{};
+    const base=layoutOriginalOrders.get(info.container)||info.nodes.slice();
+    if(!layoutOriginalOrders.has(info.container))layoutOriginalOrders.set(info.container,base);
+    const order=Array.isArray(config.order)?config.order:[];
+    const map=new Map(base.map((node,i)=>[layoutNodeKey(node,i),node]));
+    const arranged=order.map(key=>map.get(key)).filter(Boolean);
+    base.forEach(node=>{if(!arranged.includes(node))arranged.push(node);});
+    arranged.forEach(node=>info.container.appendChild(node));
+    const columns=Math.max(1,Math.min(3,Number(config.columns||group.columns||1)));
+    info.container.style.display="grid";
+    info.container.style.gridTemplateColumns="repeat("+columns+",minmax(0,1fr))";
+    info.container.style.alignItems="stretch";
+    if(group.id==="library.filters"||group.id==="search.filters"){
+      info.container.querySelectorAll(":scope > button").forEach(node=>node.style.gridColumn="1 / -1");
+      info.container.querySelectorAll(":scope > .filters2").forEach(node=>{node.style.display="grid";node.style.gridTemplateColumns="repeat("+Math.min(2,columns)+",minmax(0,1fr))";});
+    }
+    arranged.forEach((node,i)=>{
+      const key=layoutNodeKey(node,i),span=Math.max(1,Math.min(columns,Number(config.spans?.[key]||1)));
+      node.style.gridColumn=span>1?"span "+span:"";
+      node.style.minWidth="0";
+    });
+  }
+}
+function layoutCurrentSettings(){
+  const source=layoutEditorState?.draft||layoutSavedSettings();
+  const groups=source.groups&&typeof source.groups==="object"?source.groups:{};
+  const id=layoutEditorState.active;
+  const group=LAYOUT_GROUPS.find(x=>x.id===id);
+  if(!group)return {columns:1,order:[],spans:{}};
+  return layoutGroupConfig(id,{groups});
+}
+function renderLayoutEditor(){
+  if(!layoutEditorState?.overlay)return;
+  const overlay=layoutEditorState.overlay,group=LAYOUT_GROUPS.find(x=>x.id===layoutEditorState.active)||LAYOUT_GROUPS[0];
+  const config=layoutCurrentSettings(),data=layoutGroupItems(group,config),items=data.items;
+  const options=LAYOUT_GROUPS.map(x=>'<option value="'+e(x.id)+'" '+(x.id===group.id?'selected':'')+'>'+e(x.page+' — '+x.title)+'</option>').join('');
+  const copyOptions=LAYOUT_GROUPS.filter(x=>x.id!==group.id).map(x=>'<option value="'+e(x.id)+'">'+e(x.page+' — '+x.title)+'</option>').join('');
+  const rows=items.map((item,i)=>'<div class="layout-editor-item" draggable="true" data-layout-item="'+e(item.key)+'"><span class="layout-editor-grip" aria-hidden="true">⠿</span><span class="layout-editor-item-label">'+e(item.label)+'</span><label class="layout-editor-span">العرض<select data-layout-span="'+e(item.key)+'">'+[1,2,3].map(n=>'<option value="'+n+'" '+(Number(config.spans?.[item.key]||1)===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><span class="layout-editor-move"><button type="button" data-layout-move="-1" data-key="'+e(item.key)+'" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-layout-move="1" data-key="'+e(item.key)+'" '+(i===items.length-1?'disabled':'')+'>↓</button></span></div>').join('');
+  const note=data.info.nodes.length?'التعديلات تظهر مباشرة على هذه الصفحة.':'يمكن تعديل الأعمدة والنسق العام هنا؛ افتح الصفحة المقابلة لمعاينة ترتيب عناصرها الفعلية.';
+  overlay.innerHTML='<div class="layout-editor-panel" role="dialog"
